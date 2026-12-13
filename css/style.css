@@ -1,0 +1,64 @@
+body {
+  font-family: 'Malgun Gothic', sans-serif;
+  background: #f4f7fb;
+  margin: 0;
+}
+
+.container {
+  max-width: 420px;
+  margin: 40px auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+
+/* 검색 영역 */
+.search { display: flex; gap: 8px; }
+.search input {
+  flex: 1;
+  padding: 10px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+.search button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #4a6fa5;
+  color: #fff;
+  cursor: pointer;
+}
+.search button:disabled { background: #999; cursor: default; }
+
+/* 상태 안내 */
+#status { min-height: 1.5em; margin: 16px 0; }
+#status.loading { color: #666; }
+#status.error { color: #d33; }
+#status.success { color: #2a8f3a; }
+
+/* 결과 영역 */
+#result { display: none; }
+.big { font-size: 48px; font-weight: bold; margin: 8px 0; }
+.recommend { font-size: 20px; font-weight: bold; color: #4a6fa5; margin: 12px 0 4px; }
+.reason { font-size: 14px; color: #666; margin: 0 0 12px; }
+.details { list-style: none; padding: 0; text-align: left; }
+.details li { padding: 6px 0; border-bottom: 1px solid #eee; }
+
+/* 캐릭터 */
+#character { width: 220px; max-width: 70vw; height: auto; }
+.outfit, .acc { opacity: 0; transition: opacity .3s; }
+.outfit.on, .acc.on { opacity: 1; }
+#character.loading { animation: bounce .8s infinite alternate; }
+@keyframes bounce { to { transform: translateY(-8px); } }
+
+/* 민감도 설정 */
+.sensitivity {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+.sensitivity input { width: 100%; }
+#sensitivityLabel { color: #666; font-size: 14px; margin: 6px 0 0; }
