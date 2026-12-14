@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>날씨 옷차림 추천</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
   <link rel="icon" href="data:,">
 </head>
 <body>
@@ -19,9 +20,8 @@
     <p id="status"></p>
 
     <section id="result">
-      <!-- 추천 옷을 입은 캐릭터 -->
+      <!-- 추천 옷을 입은 캐릭터 (클릭하면 흔들림) -->
       <svg id="character" viewBox="0 0 200 260" aria-label="추천 옷을 입은 캐릭터">
-        <!-- 몸: 항상 표시 -->
         <circle cx="100" cy="70" r="45" fill="#ffe0bd"/>
         <circle cx="85" cy="72" r="5" fill="#333"/>
         <circle cx="115" cy="72" r="5" fill="#333"/>
@@ -31,7 +31,6 @@
         <rect x="82" y="190" width="16" height="50" rx="8" fill="#5b6b8c"/>
         <rect x="102" y="190" width="16" height="50" rx="8" fill="#5b6b8c"/>
 
-        <!-- 옷: data-outfit 값이 맞는 그룹 하나만 .on 클래스로 표시 -->
         <g class="outfit" data-outfit="short">
           <rect x="70" y="115" width="60" height="65" rx="16" fill="#7ec8e3"/>
           <rect x="52" y="118" width="20" height="28" rx="8" fill="#7ec8e3"/>
@@ -57,7 +56,6 @@
           <rect x="82" y="104" width="36" height="12" rx="6" fill="#f9c74f"/>
         </g>
 
-        <!-- 날씨 소품: 비가 오면 우산 표시 -->
         <g id="umbrella" class="acc">
           <path d="M150 20 Q170 0 190 20 Z" fill="#ff6b6b"/>
           <line x1="170" y1="20" x2="170" y2="110" stroke="#555" stroke-width="3"/>
@@ -76,9 +74,17 @@
         <li>바람: <span id="wind"></span></li>
         <li>강수량: <span id="precip"></span></li>
       </ul>
+
+      <!-- 6단계: 시간별 예보 (Swiper 카드 + Chart.js 차트) -->
+      <section class="hourly">
+        <h3>시간별 예보 (24시간)</h3>
+        <div class="swiper hourly-swiper">
+          <div class="swiper-wrapper" id="hourlyCards"></div>
+        </div>
+        <canvas id="hourlyChart"></canvas>
+      </section>
     </section>
 
-    <!-- 추위·더위 민감도 설정 -->
     <div class="sensitivity">
       <label for="sensitivity">추위·더위 민감도</label>
       <input id="sensitivity" type="range" min="-3" max="3" step="1" value="0">
@@ -86,7 +92,10 @@
     </div>
   </main>
 
+  <!-- 순서 중요: jQuery → Chart.js → Swiper → app.js -->
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

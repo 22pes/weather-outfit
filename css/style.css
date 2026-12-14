@@ -1,64 +1,188 @@
+/* ===== 기본 ===== */
+* { box-sizing: border-box; }
+
 body {
-  font-family: 'Malgun Gothic', sans-serif;
-  background: #f4f7fb;
   margin: 0;
+  min-height: 100vh;
+  font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+  color: #1f2937;
+  background: linear-gradient(160deg, #dfeaff 0%, #f5f8ff 60%, #ffffff 100%);
 }
 
 .container {
-  max-width: 420px;
+  max-width: 440px;
   margin: 40px auto;
-  padding: 24px;
+  padding: 28px 24px;
   background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
   text-align: center;
 }
 
-/* 검색 영역 */
+h1 {
+  font-size: 22px;
+  margin: 0 0 20px;
+  letter-spacing: -0.5px;
+}
+
+/* ===== 검색 ===== */
 .search { display: flex; gap: 8px; }
+
 .search input {
   flex: 1;
-  padding: 10px;
-  font-size: 16px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 15px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
 }
+.search input:focus {
+  border-color: #4a6fa5;
+  box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.15);
+}
+
 .search button {
-  padding: 10px 16px;
+  padding: 12px 18px;
   border: none;
-  border-radius: 8px;
-  background: #4a6fa5;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #4a6fa5, #6c8fc7);
   color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .1s, opacity .2s;
+}
+.search button:hover { opacity: .92; }
+.search button:active { transform: scale(.97); }
+.search button:disabled { background: #9ca3af; cursor: default; }
+
+/* ===== 상태 안내 ===== */
+#status {
+  min-height: 1.5em;
+  margin: 14px 0;
+  font-size: 14px;
+}
+#status.loading { color: #6b7280; }
+#status.error { color: #dc2626; }
+#status.success { color: #16a34a; }
+
+/* ===== 결과 ===== */
+#result { display: none; }
+
+/* 캐릭터 카드 */
+.character-card {
+  background: linear-gradient(180deg, #eef5ff 0%, #fdfdff 100%);
+  border-radius: 18px;
+  padding: 12px 0 0;
+  margin-top: 4px;
+}
+
+#character {
+  display: block;
+  width: 230px;
+  max-width: 70vw;
+  height: auto;
+  margin: 0 auto;
+  position: relative;
   cursor: pointer;
 }
-.search button:disabled { background: #999; cursor: default; }
 
-/* 상태 안내 */
-#status { min-height: 1.5em; margin: 16px 0; }
-#status.loading { color: #666; }
-#status.error { color: #d33; }
-#status.success { color: #2a8f3a; }
+/* SVG 공통 클래스 */
+.hair { fill: #3a2a22; }
+.shoe { fill: #3b3b4f; }
+.line { fill: none; stroke: #2b2a33; stroke-linecap: round; }
 
-/* 결과 영역 */
-#result { display: none; }
-.big { font-size: 48px; font-weight: bold; margin: 8px 0; }
-.recommend { font-size: 20px; font-weight: bold; color: #4a6fa5; margin: 12px 0 4px; }
-.reason { font-size: 14px; color: #666; margin: 0 0 12px; }
-.details { list-style: none; padding: 0; text-align: left; }
-.details li { padding: 6px 0; border-bottom: 1px solid #eee; }
-
-/* 캐릭터 */
-#character { width: 220px; max-width: 70vw; height: auto; }
 .outfit, .acc { opacity: 0; transition: opacity .3s; }
 .outfit.on, .acc.on { opacity: 1; }
+
 #character.loading { animation: bounce .8s infinite alternate; }
 @keyframes bounce { to { transform: translateY(-8px); } }
 
-/* 민감도 설정 */
+/* 온도 */
+#placeName { font-size: 18px; margin: 14px 0 0; color: #374151; }
+.big {
+  font-size: 52px;
+  font-weight: 800;
+  margin: 4px 0 0;
+  letter-spacing: -1px;
+}
+#feels { color: #6b7280; margin: 4px 0 16px; }
+
+/* 추천 박스 */
+.recommend-box {
+  background: #f4f7ff;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+.recommend {
+  font-size: 19px;
+  font-weight: 700;
+  color: #2f5588;
+  margin: 0 0 4px;
+}
+.reason {
+  font-size: 13px;
+  color: #6b7280;
+  margin: 0 0 10px;
+}
+.items {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #374151;
+}
+
+/* 날씨 상세 */
+.details {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+  text-align: left;
+}
+.details li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 2px;
+  border-bottom: 1px solid #eef0f4;
+  font-size: 14px;
+}
+.details li span:first-child { color: #6b7280; }
+.details li span:last-child { font-weight: 600; }
+
+/* ===== 시간별 예보 ===== */
+.hourly { margin-top: 20px; text-align: left; }
+.hourly h3 {
+  text-align: center;
+  font-size: 15px;
+  color: #374151;
+  margin: 0 0 10px;
+}
+.hourly-swiper { padding: 4px 0 8px; }
+.hour-card {
+  text-align: center;
+  padding: 10px 4px;
+  background: #f4f7ff;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #374151;
+}
+.hour-temp { font-weight: 700; margin: 4px 0; font-size: 15px; }
+.hour-rain { color: #4a6fa5; font-size: 12px; }
+#hourlyChart { margin-top: 12px; }
+
+/* ===== 민감도 ===== */
 .sensitivity {
   margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid #eee;
+  padding-top: 18px;
+  border-top: 1px solid #eef0f4;
 }
-.sensitivity input { width: 100%; }
-#sensitivityLabel { color: #666; font-size: 14px; margin: 6px 0 0; }
+.sensitivity label { font-weight: 600; font-size: 14px; }
+.sensitivity input {
+  width: 100%;
+  margin: 10px 0 4px;
+  accent-color: #4a6fa5;
+}
+#sensitivityLabel { color: #6b7280; font-size: 14px; margin: 4px 0 0; }

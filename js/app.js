@@ -21,19 +21,40 @@ const WEATHER_TEXT = {
   95: '뇌우', 96: '뇌우', 99: '뇌우',
 };
 
-// 보정된 체감온도 기준 옷차림 (기준 온도 내림차순)
+// 보정된 체감온도 기준 룩 (기준 온도 내림차순)
 const LOOKS = [
   [28, 'short'],
   [17, 'cardigan'],
   [12, 'jacket'],
   [-Infinity, 'padding'],
 ];
+
 const LOOK_LABELS = {
   short: '반팔 + 반바지',
   cardigan: '긴팔 + 가디건',
   jacket: '자켓 + 니트',
   padding: '코트 · 패딩 + 목도리',
 };
+
+// 룩별 미리 만들어 둔 캐릭터 이미지 (rain은 비 오는 날 우비 이미지)
+const LOOK_IMAGES = {
+  short: 'img/look-short.png',
+  cardigan: 'img/look-cardigan.png',
+  jacket: 'img/look-jacket.png',
+  padding: 'img/look-padding.png',
+  rain: 'img/look-rain.png',
+};
+
+// 룩별 구체적인 옷 구성
+const LOOK_ITEMS = {
+  short: ['상의: 반팔 티셔츠', '하의: 반바지', '신발: 통풍이 잘 되는 운동화'],
+  cardigan: ['상의: 긴팔 셔츠', '겉옷: 얇은 가디건', '하의: 긴바지'],
+  jacket: ['상의: 니트', '겉옷: 자켓', '하의: 긴바지'],
+  padding: ['겉옷: 패딩 또는 긴 코트', '목: 목도리', '하의: 긴바지 · 따뜻한 신발'],
+};
+
+// 비 오는 날 옷 구성
+const RAIN_ITEMS = ['겉옷: 우비', '신발: 방수 신발', '하의: 긴바지'];
 
 // 민감도 슬라이더 값(-3~3)별 문구
 const SENS_LABELS = {
@@ -53,19 +74,36 @@ const MESSAGES = {
   REQUEST_FAILED: '날씨 정보를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.',
 };
 
-// ===== 추천 로직 (순수 함수) =====
+// 외부 라이브러리 인스턴스
+let hourlyChart = null;
+let hourlySwiper = null;
 
-// 보정된 체감온도로 룩 키 선택
+// ===== 추천 및 데이터 가공 (순수 함수) =====
+
 function pickLook(temp) {
   return LOOKS.find(function (item) { return temp >= item[0]; })[1];
 }
 
-// 비·눈·뇌우 코드인지 확인 (우산 표시용)
 function isRain(code) {
   return (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || (code >= 95 && code <= 99);
 }
 
-// 저장된 민감도 읽기 (깨졌거나 범위 밖이면 0)
+// 현재 시각 이후 24시간 데이터를 카드·차트용 배열로 변환
+function buildHours(hourly, nowIso) {
+  let start = hourly.time.indexOf(nowIso);
+  if (start < 0) start = 0;
+
+  return hourly.time.slice(start, start + 24).map(function (t, i) {
+    const idx = start + i;
+    return {
+      label: t.slice(11, 16),
+      temp: hourly.temperature_2m[idx],
+      feels: hourly.apparent_temperature[idx],
+      rain: hourly.precipitation_probability[idx],
+    };
+  });
+}
+
 function loadSensitivity() {
   try {
     const v = Number(JSON.parse(localStorage.getItem(SENS_KEY)));
@@ -83,6 +121,78 @@ function saveSensitivity(level) {
   }
 }
 
+// ===== 외부 라이브러리 렌더링 =====
+
+// Chart.js: 기온과 체감온도 추이를 선 그래프로 그림
+function renderChart(hours) {
+  if (!window.Chart) return;
+
+  if (hourlyChart) hourlyChart.destroy();
+
+  hourlyChart = new Chart(document.getElementById('hourlyChart'), {
+    type: 'line',
+    data: {
+      labels: hours.map(function (h) { return h.label; }),
+      datasets: [
+        {
+          label: '기온(℃)',
+          data: hours.map(function (h) { return h.temp; }),
+          borderColor: '#4a6fa5',
+          backgroundColor: 'rgba(74, 111, 165, 0.1)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: 2,
+        },
+        {
+          label: '체감온도(℃)',
+          data: hours.map(function (h) { return h.feels; }),
+          borderColor: '#e76f51',
+          borderDash: [5, 5],
+          tension: 0.35,
+          pointRadius: 2,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'bottom' } },
+    },
+  });
+}
+
+// Swiper: 시간별 카드 + jQuery 등장 효과
+function renderHourlyCards(hours) {
+  const $wrap = $('#hourlyCards').empty();
+
+  hours.forEach(function (h) {
+    $('<div class="swiper-slide hour-card">')
+      .append($('<div>').text(h.label))
+      .append($('<div class="hour-temp">').text(h.temp.toFixed(0) + '℃'))
+      .append($('<div class="hour-rain">').text('☔ ' + (h.rain || 0) + '%'))
+      .appendTo($wrap);
+  });
+
+  // jQuery 확장: 카드가 하나씩 순서대로 나타남 (delay 체이닝)
+  $wrap.find('.hour-card').hide().each(function (i) {
+    $(this).delay(i * 40).fadeIn(200);
+  });
+
+  if (hourlySwiper) {
+    hourlySwiper.update();
+    hourlySwiper.slideTo(0);
+  }
+}
+
+// 옷 구성 목록: 항목이 하나씩 나타나는 jQuery 효과
+function renderItems(items) {
+  const $list = $('#outfitList').empty();
+
+  items.forEach(function (text, i) {
+    $('<li>').text(text).hide().appendTo($list).delay(i * 120).fadeIn(200);
+  });
+}
+
 // ===== 화면 로직 =====
 
 $(function () {
@@ -91,20 +201,41 @@ $(function () {
   const $status = $('#status');
   const $result = $('#result');
   const $slider = $('#sensitivity');
+  const $character = $('#character');
 
-  let lastView = null; // 마지막 날씨 데이터 (민감도 변경 시 재요청 없이 재계산)
+  let lastView = null;
+
+  // 이미지 미리 불러오기: 룩을 바꿀 때 깜빡임 방지
+  $.each(LOOK_IMAGES, function (key, src) {
+    $('<img>').attr('src', src);
+  });
+
+  // Swiper 초기화 (한 번만)
+  if (window.Swiper) {
+    hourlySwiper = new Swiper('.hourly-swiper', {
+      slidesPerView: 4,
+      spaceBetween: 8,
+    });
+  }
 
   // 민감도 초기값 적용
   const initialLevel = loadSensitivity();
   $slider.val(initialLevel);
   $('#sensitivityLabel').text(SENS_LABELS[String(initialLevel)]);
 
-  // 민감도 변경: 저장 후 추천만 다시 계산
   $slider.on('input change', function () {
     const level = Number(this.value);
     saveSensitivity(level);
     $('#sensitivityLabel').text(SENS_LABELS[String(level)]);
     if (lastView) render(lastView);
+  });
+
+  // jQuery 확장: 캐릭터를 클릭하면 좌우로 흔들림 (animate 체이닝)
+  $character.on('click', function () {
+    $(this)
+      .animate({ left: '-=10px' }, 80)
+      .animate({ left: '+=20px' }, 80)
+      .animate({ left: '-=10px' }, 80);
   });
 
   $btn.on('click', search);
@@ -115,7 +246,6 @@ $(function () {
   function search() {
     const city = $input.val().trim();
 
-    // 입력 오류: 빈 검색어
     if (!city) {
       $result.hide();
       setStatus('도시 이름을 입력해 주세요.', 'error');
@@ -134,7 +264,7 @@ $(function () {
       })
       .catch(function (err) {
         lastView = null;
-        $('.outfit').removeClass('on');
+        $('#outfitList').empty();
         setStatus(MESSAGES[err.code] || '알 수 없는 오류가 발생했어요.', 'error');
       })
       .finally(function () {
@@ -153,7 +283,6 @@ $(function () {
     });
   }
 
-  // 지오코딩 API 한 번 호출 (결과가 없으면 null)
   function searchPlace(name) {
     const url =
       'https://geocoding-api.open-meteo.com/v1/search' +
@@ -166,21 +295,22 @@ $(function () {
     });
   }
 
-  // 2단계: 좌표 → 날씨
+  // 2단계: 좌표 → 현재 날씨 + 시간별 예보
   function getWeather(place) {
     const url =
       'https://api.open-meteo.com/v1/forecast' +
       '?latitude=' + place.lat +
       '&longitude=' + place.lon +
       '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation' +
+      '&hourly=temperature_2m,apparent_temperature,precipitation_probability' +
+      '&forecast_days=2' +
       '&timezone=Asia%2FSeoul';
 
     return fetchJson(url).then(function (data) {
-      return { place: place, current: data.current };
+      return { place: place, current: data.current, hourly: data.hourly };
     });
   }
 
-  // 공통 요청 함수: 실패 시 에러 코드를 붙여서 던짐
   function fetchJson(url) {
     return fetch(url)
       .then(function (res) {
@@ -189,7 +319,7 @@ $(function () {
       })
       .catch(function (err) {
         if (err.code) throw err;
-        throw makeError('REQUEST_FAILED'); // 네트워크 오류 등
+        throw makeError('REQUEST_FAILED');
       });
   }
 
@@ -199,12 +329,13 @@ $(function () {
     return err;
   }
 
-  // 화면 표시: 날씨 + 추천 + 캐릭터
+  // 화면 표시: 현재 날씨, 추천, 캐릭터 이미지, 옷 구성, 시간별 예보
   function render(view) {
     const c = view.current;
     const level = loadSensitivity();
-    const adjusted = c.apparent_temperature - level; // 민감도 보정
+    const adjusted = c.apparent_temperature - level;
     const look = pickLook(adjusted);
+    const rain = isRain(c.weather_code);
 
     $('#placeName').text(view.place.name);
     $('#temp').text(c.temperature_2m.toFixed(1) + '℃');
@@ -213,24 +344,38 @@ $(function () {
     $('#wind').text(c.wind_speed_10m + ' km/h');
     $('#precip').text(c.precipitation + ' mm');
 
-    $('#recommend').text('추천: ' + LOOK_LABELS[look]);
+    $('#recommend').text(rain ? '추천: 우비' : '추천: ' + LOOK_LABELS[look]);
     $('#reason').text(
-      level === 0
-        ? '체감 ' + c.apparent_temperature.toFixed(1) + '℃ 기준으로 추천했어요.'
-        : '체감 ' + c.apparent_temperature.toFixed(1) + '℃ → 민감도 보정 후 ' +
-          adjusted.toFixed(1) + '℃ 기준으로 추천했어요.'
+      rain
+        ? '비가 오는 날씨라 우비를 추천했어요.'
+        : level === 0
+          ? '체감 ' + c.apparent_temperature.toFixed(1) + '℃ 기준으로 추천했어요.'
+          : '체감 ' + c.apparent_temperature.toFixed(1) + '℃ → 민감도 보정 후 ' +
+            adjusted.toFixed(1) + '℃ 기준으로 추천했어요.'
     );
 
-    showLook(look, isRain(c.weather_code));
+    // 추천 박스 등장 효과 (css → show → animate 체이닝)
+    $('.recommend-box').stop(true, true).css('opacity', 0).show().animate({ opacity: 1 }, 300);
+
+    renderItems(rain ? RAIN_ITEMS.slice() : LOOK_ITEMS[look].slice());
+
+    showLook(rain ? 'rain' : look);
+
+    const hours = buildHours(view.hourly, c.time);
+    renderHourlyCards(hours);
+    renderChart(hours);
+
     $result.stop(true, true).fadeIn(200);
   }
 
-  // 캐릭터 옷과 소품 갱신
-  function showLook(key, rain) {
-    $('#character').removeClass('loading');
-    $('.outfit').removeClass('on');
-    $('.outfit[data-outfit="' + key + '"]').addClass('on');
-    $('#umbrella').toggleClass('on', rain);
+  // 룩 이미지로 교체 (rain이면 우비 이미지), 우산 이미지는 더 이상 사용하지 않음
+  function showLook(key) {
+    const label = key === 'rain' ? '우비' : LOOK_LABELS[key];
+    $character
+      .removeClass('loading')
+      .attr('src', LOOK_IMAGES[key])
+      .attr('alt', label + ' 입은 캐릭터');
+    $('#umbrella').removeClass('on');
   }
 
   function setStatus(msg, type) {
@@ -241,10 +386,10 @@ $(function () {
     $btn.prop('disabled', on);
     if (on) {
       setStatus('날씨를 불러오는 중...', 'loading');
-      $('#character').addClass('loading');
+      $character.addClass('loading');
       $('#recommend').text('옷 고르는 중...');
     } else {
-      $('#character').removeClass('loading');
+      $character.removeClass('loading');
     }
   }
 });
